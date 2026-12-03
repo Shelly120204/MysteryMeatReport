@@ -300,7 +300,11 @@ print(representatives[, c("seq_id", "cluster")])
 Once the representative sequences are selected, find them and put them in a named folder (e.g. "Representative_seq") 
 Use Python to identify plausible open reading frames (ORFs) in each representative sequence. Python code can be written and executed in Visual Studio Code.
 
-    #Finds plausible ORFs across all 6 reading frames. 
+    #from pathlib import Path
+    from Bio import SeqIO
+    from Bio.Seq import Seq
+    from Bio.SeqRecord import SeqRecord
+    
     record = SeqIO.read(fasta_path, "fasta")  
     dna_seq = record.seq.upper().replace("U", "T")
     strands = {"+": dna_seq, "-": dna_seq.reverse_complement()}
@@ -344,8 +348,7 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
             f"Coords: {orf['start']}..{orf['end']} | Length: {orf['aa_len']} aa"
         )
         print(f"Protein: {orf['protein']}\n")
-
-if __name__ == "__main__":
+        if __name__ == "__main__":
     # loop through every .fasta file inside Representative_seq
     folder = Path("Representative_seq")
     for file_path in sorted(folder.glob("*.fasta")):
@@ -362,32 +365,28 @@ Save your sequences as txt files.
 ### 6. Align the sequences
 Using python, construct a multiple sequence alignment that includes the representative sequences, selected reference sequences and outgroup. 
 
-%conda install -c bioconda mafft -y
-import os
-import subprocess
-from Bio import SeqIO, AlignIO
-from Bio.Seq import Seq
-from Bio.SeqRecord import SeqRecord
-#Replace with the txt filenames
+#conda install -c bioconda mafft -y
+ import os
+ import subprocess
+ from Bio import SeqIO, AlignIO
+ from Bio.Seq import Seq
+ from Bio.SeqRecord import SeqRecord
+ #Replace with the txt filenames
 input_files = []
-
 #Load all sequences from all files
 records = []
 for filename in input_files:
     with open(filename, "r") as f:
-        content = f.read().strip()
-        
-    if content.startswith(">"):
+        content = f.read().strip()     
+        if content.startswith(">"):
         records.extend(list(SeqIO.parse(filename, "fasta")))
     else:
         seq_id = os.path.splitext(filename)
         seq_str = "".join(content.splitlines())
         records.append(SeqRecord(Seq(seq_str), id=seq_id, description=""))
-
 print(f"Loaded {len(records)} total sequences:")
 for r in records:
     print(f" - {r.id} (length: {len(r.seq)})")
-
 #Combine into one FASTA file and run MAFFT
 SeqIO.write(records, "combined.fasta", "fasta")
 
