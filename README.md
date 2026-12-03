@@ -32,12 +32,13 @@ Use Bash to copy the FASTA files from the outlet directories into a single worki
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-#Import the single working directory to R
+Import the single working directory to R
 ```{r setup, include=FALSE}
 knitr::opts_knit$set(root.dir ="~/Desktop/sequences_by_outlet/sequences_by_outlet/working_dir")
 ```
 
-#Install the following packages: 
+Install the following packages: 
+
 ```{r}
 if (!require(remotes)) {
   install.packages("remotes")
@@ -49,11 +50,11 @@ BiocManager::install("DECIPHER", ask = FALSE)
 ```
 
 Read the file and create an alignment where homologous nucleotide positions are in the same columns
+
 ```{r}
 seqs <- readDNAStringSet("~/Desktop/sequences_by_outlet/sequences_by_outlet/working_dir/all_sequences.fasta")
 aligned <- AlignSeqs(seqs, verbose = FALSE)
 dna_bin <- as.DNAbin(aligned)
-
 library(DECIPHER)
 library(ape)
 ```
@@ -66,7 +67,8 @@ raw_distances <- dist.dna(
 as.matrix(raw_distances)[1:5, 1:5]
 ```
 
-#Visualise pairwise distances between sequences
+Visualise pairwise distances between sequences
+```{r}
 set.seed(1)
 selected <- sample(seq_along(dna_bin), 4)
 four_sequences <- dna_bin[selected]
@@ -126,8 +128,9 @@ for (i in 1:ncol(edges)) {
     col = "steelblue"
   )
 }
+```
 
-#Perform principal coordinates analysis (PCoA) 
+Perform principal coordinates analysis (PCoA) 
 ```{r}
 if (!require(ggplot2)) {
   install.packages("ggplot2")
@@ -182,7 +185,7 @@ p1
 p2
 ```
 
-#Plot the PCoA results, colouring points by food outlet. The PCoA figure can be saved using ggsave.
+Plot the PCoA results, colouring points by food outlet. The PCoA figure can be saved using ggsave.
 ```{r}
 install.packages("stringr")
 library(stringr)
@@ -199,7 +202,7 @@ ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Food_Outlet)) +
 ggsave("PCoA_Food_Outlet.png", width = 8, height = 6, dpi = 300)
 ```
 
-#Use k-means clustering to assign sequences to groups. 
+Use k-means clustering to assign sequences to groups. 
 ```{r}
 if (!require(cluster)) {
   install.packages("cluster")
@@ -237,7 +240,7 @@ plot(
 )
 ```
 
-#Use silhouette analysis to assess the clustering and help determine an appropriate number of groups. 
+Use silhouette analysis to assess the clustering and help determine an appropriate number of groups. 
 
 ```{r}
 optimal_k <- k_values[which.max(mean_silhouette)]
@@ -253,7 +256,7 @@ km_optimal <- kmeans(
 pcoa_df$Clusters <- factor(km_optimal$cluster)
 ```
 
-#Produce a PCoA plot with points coloured by inferred sequence group. The PCoA figure can be saved using ggsave.
+Produce a PCoA plot with points coloured by inferred sequence group. The PCoA figure can be saved using ggsave.
 ```{r}
 ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
   geom_point(size = 3, alpha = 0.9) +
@@ -302,7 +305,6 @@ from Bio import SeqIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
-#Identify plausible open reading frames (ORFs) in each representative sequence
 from pathlib import Path
 from Bio import SeqIO
 
@@ -314,7 +316,7 @@ def find_orfs_in_fasta(
     dna_seq = record.seq.upper().replace("U", "T")
     strands = {"+": dna_seq, "-": dna_seq.reverse_complement()}
     stop_codons = {"TAA", "TAG", "TGA"}
-
+    
     plausible_orfs = []
 
     for strand, seq in strands.items():
@@ -360,7 +362,7 @@ if __name__ == "__main__":
     for file_path in sorted(folder.glob("*.fasta")):
         find_orfs_in_fasta(file_path, min_aa_len=50, table_id=1)
         
-#Look at the ORFs of each sequence and select the most plausible ORF. Copy and paste the ORF from each sequence into one separate file. Label each ORF with ">" followed by the sequence name as these sequences should be in FASTA format. 
+Look at the ORFs of each sequence and select the most plausible ORF. Copy and paste the ORF from each sequence into one separate file. Label each ORF with ">" followed by the sequence name as these sequences should be in FASTA format. 
 
 ### 5. Investigate the bacterial taxa
 Go to NCBI: https://blast.ncbi.nlm.nih.gov/Blast.cgi and select BLASTP. Enter each ORF into the search bar. 
@@ -372,13 +374,11 @@ Save your sequences as txt files.
 Using python, construct a multiple sequence alignment that includes the representative sequences, selected reference sequences and outgroup. 
 
 %conda install -c bioconda mafft -y
-
 import os
 import subprocess
 from Bio import SeqIO, AlignIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
-
 #Replace with the txt filenames
 input_files = []
 
@@ -414,7 +414,6 @@ print(f"\nAlignment complete! Saved to '{output_file}'")
 from Bio import AlignIO
 alignment = AlignIO.read("aligned_output.fasta", "fasta")
 
-#Clean up the data
 cleaned_records = []
 for record in alignment:
     cleaned_seq = Seq(str(record.seq).replace("?", "X"))
