@@ -300,17 +300,6 @@ print(representatives[, c("seq_id", "cluster")])
 Once the representative sequences are selected, find them and put them in a named folder (e.g. "Representative_seq") 
 Use Python to identify plausible open reading frames (ORFs) in each representative sequence. Python code can be written and executed in Visual Studio Code.
 
-from pathlib import Path
-from Bio import SeqIO
-from Bio.Seq import Seq
-from Bio.SeqRecord import SeqRecord
-
-from pathlib import Path
-from Bio import SeqIO
-
-def find_orfs_in_fasta(
-    fasta_path: str | Path, min_aa_len: int = 50, table_id: int = 1
-):
     #Finds plausible ORFs across all 6 reading frames. 
     record = SeqIO.read(fasta_path, "fasta")  
     dna_seq = record.seq.upper().replace("U", "T")
