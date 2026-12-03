@@ -1,0 +1,377 @@
+---
+title: "Mystery Meat Report"
+output: html_document
+date: "2026-11-24"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir ="~/Desktop/sequences_by_outlet/sequences_by_outlet/working_dir")
+```
+
+```{r}
+if (!require(remotes)) {
+  install.packages("remotes")
+}
+```
+
+```{r}
+remotes::install_github("evo-palaeo/treesurgeon")
+library(treesurgeon)
+```
+
+```{r}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("DECIPHER", ask = FALSE)
+```
+
+```{r}
+seqs <- readDNAStringSet("~/Desktop/sequences_by_outlet/sequences_by_outlet/working_dir/all_sequences.fasta")
+aligned <- AlignSeqs(seqs, verbose = FALSE)
+dna_bin <- as.DNAbin(aligned)
+```
+
+```{r}
+library(DECIPHER)
+library(ape)
+```
+
+```{r}
+raw_distances <- dist.dna(
+  dna_bin,
+  model = "raw"
+)
+```
+
+```{r}
+as.matrix(raw_distances)[1:5, 1:5]
+```
+
+```{r}
+#Estimating evolutionary divergence
+original_sample <- sample(
+  c("A", "T", "C", "G"),
+  100,
+  replace = TRUE
+)
+
+sequences <- rbind(original_sample, original_sample)
+rownames(sequences) <- c("Seq1", "Seq2")
+
+res <- numeric(100)
+
+for (i in 1:1000) {
+
+  if (runif(1) > 0.9) {
+    site <- sample(1:100, 1)
+    sequences[1, site] <-
+      sample(
+        setdiff(c("A", "C", "G", "T"), sequences[1, site]),
+        1
+      )
+  }
+
+  if (runif(1) > 0.9) {
+    site <- sample(1:100, 1)
+    sequences[2, site] <-
+      sample(
+        setdiff(c("A", "C", "G", "T"), sequences[2, site]),
+        1
+      )
+  }
+
+  if (i %% 10 == 0) {
+    res[i / 10] <-
+      dist.dna(as.DNAbin(sequences), model = "raw")[1]
+  }
+}
+
+plot(
+  seq(10, 1000, 10),
+  res,
+  type = "l",
+  xlab = "Iteration",
+  ylab = "Raw sequence distance",
+  ylim = c(0, 1),
+  main = "Observed sequence distance through time"
+)
+```
+
+```{r}
+#Visualise pairwise distances between sequences
+set.seed(1)
+selected <- sample(seq_along(dna_bin), 4)
+four_sequences <- dna_bin[selected]
+
+d4 <- as.matrix(
+  ape::dist.dna(four_sequences, model = "JC69")
+)
+
+labels <- rownames(d4)
+
+AB <- d4[1, 2]
+AC <- d4[1, 3]
+AD <- d4[1, 4]
+BC <- d4[2, 3]
+BD <- d4[2, 4]
+CD <- d4[3, 4]
+
+
+A <- c(0, 0, 0)
+B <- c(AB, 0, 0)
+
+
+xC <- (AC^2 + AB^2 - BC^2) / (2 * AB)
+yC <- sqrt(max(0, AC^2 - xC^2))
+C <- c(xC, yC, 0)
+
+
+xD <- (AD^2 + AB^2 - BD^2) / (2 * AB)
+
+yD <- (
+  AD^2 + AC^2 - CD^2 - 2 * xC * xD
+) / (2 * yC)
+
+zD <- sqrt(max(0, AD^2 - xD^2 - yD^2))
+D <- c(xD, yD, zD)
+
+
+coords4 <- rbind(A, B, C, D)
+rownames(coords4) <- labels
+
+
+scatterplot3d::scatterplot3d(
+  coords4[, 1],
+  coords4[, 2],
+  coords4[, 3],
+  type = "n",
+  xlab = "Distance (x)",
+  ylab = "Distance (y)",
+  zlab = "Distance (z)",
+  main = "Four sequences in 3D"
+) -> p
+
+p$points3d(coords4[, 1], coords4[, 2], coords4[, 3],
+           pch = 19, cex = 1.5)
+
+
+edges <- combn(1:4, 2)
+for (i in 1:ncol(edges)) {
+  p$points3d(
+    coords4[edges[, i], 1],
+    coords4[edges[, i], 2],
+    coords4[edges[, i], 3],
+    type = "l",
+    lwd = 2,
+    col = "steelblue"
+  )
+}
+
+
+p$points3d(
+  coords4[, 1], coords4[, 2], coords4[, 3],
+  type = "n"
+)
+text(
+  p$xyz.convert(coords4[, 1], coords4[, 2], coords4[, 3]),
+  labels = labels,
+  pos = 3,
+  cex = 0.7
+)
+```
+
+```{r}
+if (!require(ggplot2)) {
+  install.packages("ggplot2")
+}
+
+library(ggplot2)
+```
+
+```{r}
+jc_dist <- ape::dist.dna(
+  dna_bin,
+  model = "JC69"
+)
+```
+
+```{r}
+pcoa_result <- cmdscale(
+  jc_dist,
+  k = 10,
+  eig = TRUE
+)
+```
+
+```{r}
+#Principal coordinates analysis (PCoA) of dataset 
+library(ggplot2)
+
+
+pcoa_df <- as.data.frame(pcoa_result$points)
+
+
+colnames(pcoa_df) <- paste0("PCoA", seq_len(ncol(pcoa_df)))
+
+
+eig <- pcoa_result$eig
+variance <- 100 * eig / sum(eig[eig > 0])
+
+# Plot PCoA1 against PCoA2
+p1 <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA: Axes 1 and 2"
+  ) +
+  theme_classic()
+
+# Plot PCoA3 against PCoA4
+p2 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
+    title = "PCoA: Axes 3 and 4"
+  ) +
+  theme_classic()
+
+p1
+```
+
+```{r}
+p2
+```
+
+```{r}
+
+pcoa_coords <- pcoa_df[, paste0("PCoA", 1:10)]
+
+km <- kmeans(
+  pcoa_coords,
+  centers = 3,
+  nstart = 25
+)
+
+pcoa_df$Cluster <- factor(km$cluster)
+```
+
+```{r}
+#A PCoA plot with points coloured by food outlet.
+install.packages("stringr")
+library(stringr)
+pcoa_df$Food_Outlet <- str_extract(rownames(pcoa_df), "^outlet_\\d+")
+ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Food_Outlet)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA of DNA Sequences by Food Outlet",
+    colour = "Food Outlet"
+  ) +
+  theme_classic()
+ggsave("PCoA_Food_Outlet.png", width = 8, height = 6, dpi = 300)
+```
+
+
+```{r}
+if (!require(cluster)) {
+  install.packages("cluster")
+}
+library(cluster)
+```
+
+```{r}
+#Use k-means clustering to assign sequences to groups. 
+set.seed(123)
+pcoa_dist <- dist(pcoa_coords)
+
+k_values <- 2:10
+mean_silhouette <- numeric(length(k_values))
+
+for (i in seq_along(k_values)) {
+
+  km_test <- kmeans(
+    pcoa_coords,
+    centers = k_values[i],
+    nstart = 25
+  )
+  sil <- silhouette(km_test$cluster, pcoa_dist)
+
+  mean_silhouette[i] <- mean(sil[, "sil_width"])
+}
+
+plot(
+  k_values,
+  mean_silhouette,
+  type = "b",
+  pch = 19,
+  xlab = "Number of groups (k)",
+  ylab = "Mean silhouette width",
+  main = "Choosing the Number of Groups"
+)
+```
+
+```{r}
+#Use silhouette analysis to assess the clustering and help determine an appropriate number of groups. 
+
+optimal_k <- k_values[which.max(mean_silhouette)]
+
+set.seed(123)
+
+km_optimal <- kmeans(
+  pcoa_coords,
+  centers = optimal_k,
+  nstart = 25
+)
+
+
+pcoa_df$Clusters <- factor(km_optimal$cluster)
+```
+
+```{r}
+#A PCoA plot with points coloured by inferred sequence group. 
+ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA of DNA Sequences by Inferred Sequence Group",
+    colour = "Groups"
+  ) +
+  theme_classic()
+ggsave("PCoA of DNA Sequences by Inferred Sequence Group.png", width = 8, height = 6, dpi = 300)
+```
+
+```{r}
+# 1. Pick the optimal k based on the highest average silhouette score
+best_k <- k_values[which.max(mean_silhouette)]
+cat("Optimal number of groups (k):", best_k, "\n")
+
+# 2. Run the final k-means clustering to create 'final_km'
+set.seed(123)
+final_km <- kmeans(pcoa_coords, centers = best_k, nstart = 25)
+
+# 3. Combine coordinates with cluster assignments
+df_coords <- as.data.frame(pcoa_coords)
+df_coords$cluster <- final_km$cluster
+df_coords$seq_id <- rownames(pcoa_coords)
+
+# 4. Find the representative sequence (medoid) closest to each cluster center
+representatives <- do.call(rbind, lapply(split(df_coords, df_coords$cluster), function(group_df) {
+  k <- unique(group_df$cluster)
+  centroid <- final_km$centers[k, ]
+  
+  coords_only <- as.matrix(group_df[, colnames(pcoa_coords)])
+  dists <- apply(coords_only, 1, function(row) sqrt(sum((row - centroid)^2)))
+  
+  group_df[which.min(dists), ]
+}))
+
+print(representatives[, c("seq_id", "cluster")])
+```
