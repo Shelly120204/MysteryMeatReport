@@ -3,23 +3,15 @@
 ## Overview
 This repository contains the complete reproducible workflow for identifying unknown meat samples for the Bristol Bacteria Meat Mystery. 
 
-
 ## Software & Dependencies
-### R (for `MysteryMeatReport.Rmd`)
-* **R version:** e.g., R 4.3+
-* **Packages:** e.g., `ape`, `seqinr`, `vegan`, `ggplot2`, `rmarkdown`
-* **Installation:**
-  ```r
-  install.packages(c("ape", "seqinr", "vegan", "ggplot2", "rmarkdown"))
-  ```
-  
-### Python (for `MysteryMeatReport.ipynb`)
-* **Python version:** e.g., Python 3.10+
-* **Packages:** e.g., `biopython`, `pandas`, `numpy`
-* **Installation:**
-  ```bash
-  pip install biopython pandas numpy
-  ```
+* **Operating System:** macOS Sequoia `15.8.1` (`osx-64` / `x86_64-apple-darwin20`)
+* **Environment Manager:** [Miniforge3](https://github.com) (configured with `conda-forge` and `bioconda` channels)
+* **Python:** `v3.14.10` (executed via Jupyter Notebook)
+* **R:** `v4.6.1` (`2026-06-24`)
+* **Python Libraries:** **[Biopython](https://biopython.org)** (`Bio.SeqIO`, `Bio.AlignIO`, `Bio.Seq`, `Bio.SeqRecord`), plus standard library modules (`os`, `subprocess`).
+* **Alignment Software:** **[MAFFT](https://cbrc.jp)** (installed via `bioconda`).
+* **R Packages:** **[Insert R Packages, e.g., `ape`, `phangorn`, `ggtree`]** – Used for [e.g., distance calculation, phylogenetic tree inference, and visualization].
+
 ---
 
 ## How to Run & Reproduce Results
@@ -300,7 +292,8 @@ print(representatives[, c("seq_id", "cluster")])
 Once the representative sequences are selected, find them and put them in a named folder (e.g. "Representative_seq") 
 Use Python to identify plausible open reading frames (ORFs) in each representative sequence. Python code can be written and executed in Visual Studio Code.
 
-    #from pathlib import Path
+```python
+    from pathlib import Path
     from Bio import SeqIO
     from Bio.Seq import Seq
     from Bio.SeqRecord import SeqRecord
@@ -353,6 +346,7 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
     folder = Path("Representative_seq")
     for file_path in sorted(folder.glob("*.fasta")):
         find_orfs_in_fasta(file_path, min_aa_len=50, table_id=1)
+```
         
 Look at the ORFs of each sequence and select the most plausible ORF. Copy and paste the ORF from each sequence into one separate file. Label each ORF with ">" followed by the sequence name as these sequences should be in FASTA format. 
 
@@ -365,40 +359,57 @@ Save your sequences as txt files.
 ### 6. Align the sequences
 Using python, construct a multiple sequence alignment that includes the representative sequences, selected reference sequences and outgroup. 
 
-#conda install -c bioconda mafft -y
- import os
- import subprocess
- from Bio import SeqIO, AlignIO
- from Bio.Seq import Seq
- from Bio.SeqRecord import SeqRecord
- #Replace with the txt filenames
-input_files = []
-#Load all sequences from all files
+```python
+conda install -c bioconda mafft -y
+import os
+import subprocess
+from Bio import SeqIO, AlignIO
+from Bio.Seq import Seq
+from Bio.SeqRecord import SeqRecord
+
+Replace with the exact .txt filenames
+input_files = [
+    "seq022.txt",
+    "seq037.txt",
+    "seq047.txt",
+    "seq062.txt",
+    "seq069.txt"
+]
+
+Load ALL sequences from all files 
+
 records = []
 for filename in input_files:
     with open(filename, "r") as f:
-        content = f.read().strip()     
-        if content.startswith(">"):
+        content = f.read().strip()
+        
+    if content.startswith(">"):
+        # SeqIO.parse reads 1 OR more sequences per file without throwing ValueError
         records.extend(list(SeqIO.parse(filename, "fasta")))
     else:
         seq_id = os.path.splitext(filename)
         seq_str = "".join(content.splitlines())
         records.append(SeqRecord(Seq(seq_str), id=seq_id, description=""))
+
 print(f"Loaded {len(records)} total sequences:")
 for r in records:
     print(f" - {r.id} (length: {len(r.seq)})")
-#Combine into one FASTA file and run MAFFT
+
+
+Combine into one FASTA file and run MAFFT
 SeqIO.write(records, "combined.fasta", "fasta")
 
 output_file = "aligned_output.fasta"
 with open(output_file, "w") as out_f:
     subprocess.run(["mafft", "--auto", "combined.fasta"], stdout=out_f, check=True)
-print(f"\nAlignment complete! Saved to '{output_file}'")
 
-#the output file would be the aligned sequences and can be saved as "aligned_output.fasta"
+print(f"\nAlignment complete! Saved to '{output_file}'")
+```
+The output file would be the aligned sequences and can be saved as "aligned_output.fasta"
 
 ### 7. Construct a phylogenetic tree with labelled tips
 
+```python
 from Bio import AlignIO
 alignment = AlignIO.read("aligned_output.fasta", "fasta")
 
@@ -443,7 +454,7 @@ tree = constructor.nj(dm)  # Neighbor-Joining tree
 #Root the tree using the outgroup
 tree.root_with_outgroup("WP_243759718.1")
 
-#Edit the tip labels dynamically
+#Edit the tip labels 
 labels = {
     "WP_243759718.1": "Deinococcus radiodurans",
     "seq069_protein": "Micrococcus luteus",
@@ -457,7 +468,7 @@ for tip in tree.get_terminals():
   if tip.name in labels:
     tip.name = labels[tip.name]
 
-#Remove the overlapping "Inner..." labels (keep "Ingroup" if desired)
+
 for clade in tree.get_nonterminals():
   if clade.name != "Ingroup":
     clade.name = None
@@ -471,32 +482,39 @@ ax.spines["right"].set_visible(False)
 plt.xlim(right=ax.get_xlim()[1] * 1.35)
 plt.tight_layout()
 plt.show()
-
+```
 ---
 
-## Key Parameters Used
-* **Multiple Sequence Alignment:** e.g., MUSCLE / ClustalW using default gap opening and extension penalties.
-* **Evolutionary / Distance Model:** e.g., Kimura 2-parameter (`K80`) / raw p-distance (`pairwise_identity_matrix.csv`).
-* **Tree Construction:** Neighbor-Joining (`NJ`) algorithm exported in Nexus format (`nj_tree.nex`).
-* **Ordination:** Principal Coordinates Analysis (PCoA) computed on the pairwise genetic distance matrix.
+### Key Parameters Used
 
-
-
+* **Genetic Distance (`R: ape::dist.dna`):** `model = "JC69"`, `pairwise.deletion = TRUE` — Calculates Jukes-Cantor distances while keeping sites with localised gaps.
+* **Tree Building (`R: [ape::nj]`):** `[Neighbor-Joining]`, `outgroup = "[seq069]"`, `B = [1000]` — Builds the tree, roots it on the outgroup, and runs bootstrap support. 
+* **Ordination (`R: [ape::pcoa]`):** Input = `JC69 distance matrix`, `k = 2`, `correction = "[none]"` — Projects genetic distances onto a 2D plot.
+* **Random Seed (`R: set.seed`):** `set.seed([42])` — Fixes randomness so bootstrap results are 100% repeatable.
+* **Sequence Formatting (`Biopython`):** `format = "fasta"` — Standardises sequence headers and gap characters (`-`).
+* **Multiple Sequence Alignment (`MAFFT`):** `[--auto]`, `op = 1.53`, `ep = 0.0` — Aligns sequences using default gap opening and extension penalties.
 ---
 
 ## Methodological Rationale & Reflection
 
-### 1. Choice of Tools (Python + R Workflow)
-* **Python (`Jupyter Notebook`):** Chosen for upstream sequence handling and file manipulation because libraries such as Biopython provide clean, automated parsing of raw text/FASTA files and programmatic execution of sequence alignment and distance matrix exports.
-* **R (`R Markdown`):** Chosen for downstream statistical analysis and final reporting because R excels at multivariate ecological/genetic ordination (e.g., PCoA via `vegan`/`ape`) and publication-quality visualization (`ggplot2`), while R Markdown ensures narrative text, code, and figures are compiled reproducibly in one document.
+### Why Python + R?
+Combining **Python** and **R** leverages the strengths of both ecosystems:
+* **Python (Data Wrangling & Automation):** Used upstream to programmatically ingest raw `.txt` sequence files, validate sequence records via Biopython, and execute MAFFT via `subprocess`. This eliminates manual formatting errors and keeps preprocessing reproducible.
+* **R (Statistical & Phylogenetic Analysis):** Used downstream because R provides mature, peer-reviewed statistical and evolutionary packages (`ape`, `vegan`, `ggplot2`) tailored for distance matrices, phylogenetic tree manipulation, bootstrap resampling, and Principal Coordinates Analysis (PCoA).
 
-### 2. Analytical Approaches & Key Decisions
-* **Multiple Sequence Alignment & Reference Selection:** Combining unknown query sequences with curated `Representative_seq` references prior to alignment ensures homologous nucleotide positions are compared across identical sequence lengths, preventing frame or length artifacts from skewing similarity scores.
-* **Pairwise Identity & Distance Matrices:** Calculating pairwise sequence identity provides an immediate quantitative threshold for species-level matching, while converting sequence divergence into a genetic distance matrix enables both tree-based and ordination-based visualization.
-* **Neighbor-Joining (NJ) Tree vs. PCoA Ordination:** 
-  * *Neighbor-Joining (`nj_tree.nex`)* was selected as a fast, distance-based clustering method well suited for DNA barcoding datasets where the primary goal is grouping unknown samples with their nearest reference taxon rather than inferring deep evolutionary timescales.
-  * *Principal Coordinates Analysis (PCoA)* was paired alongside the NJ tree to visualize continuous genetic variation in two-dimensional space without forcing strictly bifurcating tree topology, providing an independent visual check on cluster separation and potential outliers.
-* **Limitations & Future Improvements:** Distance-based methods (NJ and PCoA) summarize sequence differences into single pairwise values and do not explicitly model site-specific substitution rates; for higher-resolution taxonomic claims, maximum-likelihood or Bayesian phylogenetic inference with bootstrap support would be a strong next step.
+### Selection of Analytical Methods
+* **Multiple Sequence Alignment (MAFFT):** Selected over alternatives like ClustalW due to its superior speed and accuracy when aligning sequences of varying lengths alongside a divergent outgroup. Using `--auto` (or L-INS-i iterative refinement) balances alignment precision with computational efficiency.
+* **Distance Model (`[e.g., K80 / TN93]`):** Chosen over raw uncorrected *p*-distances because nucleotide substitution models account for transition/transversion rate biases and multiple hits at the same site, yielding more realistic evolutionary distances.
+* **Tree / Clustering Method (`[e.g., Neighbor-Joining / UPGMA]`):** `[e.g., Neighbor-Joining was selected because it does not assume a strict molecular clock (ultrametricity), allowing different lineages and the outgroup to evolve at varying rates.]`
+* **Ordination (PCoA):** Selected alongside phylogenetic tree construction because PCoA visualizes continuous genetic variation and clustering patterns across all samples in Euclidean space without forcing relationships into a strictly bifurcating tree structure.
+
+### Limitations
+* **Alignment Sensitivity to Outgroup Divergence:** Including a distantly related outgroup helps root the tree, but high sequence divergence can introduce alignment uncertainty and indel-heavy regions that may slightly distort pairwise distances.
+* **Information Loss in Distance & Ordination Reduction:** Converting a full sequence alignment into a pairwise distance matrix compresses site-specific character information, and projecting those distances onto the first two PCoA axes captures only a subset of total variance.
+* **Sample Representation:** Relying on selected representative and reference sequences improves clarity and runtime, though it captures broad lineage structure rather than fine-scale intra-population diversity.
+Use code with caution.
+If you paste the exact lines from your Python subprocess call and your R script (showing your dist.dna, tree, pcoa/cmdscale, and set.seed calls), I will replace all remaining [bracketed] values with your exact settings.
+AI responses may include mistakes. Learn more
 
 
 
