@@ -231,7 +231,6 @@ plot(
   main = "Choosing the Number of Groups"
 )
 ```
-
 Use silhouette analysis to assess the clustering and help determine an appropriate number of groups. 
 
 ```{r}
