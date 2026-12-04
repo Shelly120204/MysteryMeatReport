@@ -6,11 +6,11 @@ This repository contains the complete reproducible workflow for identifying unkn
 ## Software & Dependencies
 * **Operating System:** macOS Sequoia `15.8.1` (`osx-64` / `x86_64-apple-darwin20`)
 * **Environment Manager:** [Miniforge3](https://github.com) (configured with `conda-forge` and `bioconda` channels)
-* **Python:** `v3.14.10` (executed via Jupyter Notebook)
-* **R:** `v4.6.1` (`2026-06-24`)
-* **Python Libraries:** **[Biopython](https://biopython.org)** (`Bio.SeqIO`, `Bio.AlignIO`, `Bio.Seq`, `Bio.SeqRecord`), plus standard library modules (`os`, `subprocess`).
+* **Python:** `v3.14.10` 
+* **R:** `v4.6.1` 
+* **Python Libraries:** **[Biopython](https://biopython.org)** (`Bio.SeqIO`, `Bio.AlignIO`, `Bio.Seq`, `Bio.SeqRecord`)
 * **Alignment Software:** **[MAFFT](https://cbrc.jp)** (installed via `bioconda`).
-* **R Packages:** **[Insert R Packages, e.g., `ape`, `phangorn`, `ggtree`]** – Used for [e.g., distance calculation, phylogenetic tree inference, and visualization].
+* **R Packages:** **`BiocManager`**, **`DECIPHER`**, **`treesurgeon`**, **`cluster`**, **`stringr`** 
 
 ---
 
@@ -495,7 +495,7 @@ plt.show()
 * **Multiple Sequence Alignment (`MAFFT`):** `[--auto]`, `op = 1.53`, `ep = 0.0` — Aligns sequences using default gap opening and extension penalties.
 ---
 
-## Methodological Rationale & Reflection
+## Reflection
 
 ### Why Python + R?
 Combining **Python** and **R** leverages the strengths of both ecosystems:
@@ -508,13 +508,7 @@ Combining **Python** and **R** leverages the strengths of both ecosystems:
 * **Tree / Clustering Method (`[e.g., Neighbor-Joining / UPGMA]`):** `[e.g., Neighbor-Joining was selected because it does not assume a strict molecular clock (ultrametricity), allowing different lineages and the outgroup to evolve at varying rates.]`
 * **Ordination (PCoA):** Selected alongside phylogenetic tree construction because PCoA visualizes continuous genetic variation and clustering patterns across all samples in Euclidean space without forcing relationships into a strictly bifurcating tree structure.
 
-### Limitations
-* **Alignment Sensitivity to Outgroup Divergence:** Including a distantly related outgroup helps root the tree, but high sequence divergence can introduce alignment uncertainty and indel-heavy regions that may slightly distort pairwise distances.
-* **Information Loss in Distance & Ordination Reduction:** Converting a full sequence alignment into a pairwise distance matrix compresses site-specific character information, and projecting those distances onto the first two PCoA axes captures only a subset of total variance.
-* **Sample Representation:** Relying on selected representative and reference sequences improves clarity and runtime, though it captures broad lineage structure rather than fine-scale intra-population diversity.
-Use code with caution.
-If you paste the exact lines from your Python subprocess call and your R script (showing your dist.dna, tree, pcoa/cmdscale, and set.seed calls), I will replace all remaining [bracketed] values with your exact settings.
-AI responses may include mistakes. Learn more
+
 
 
 
