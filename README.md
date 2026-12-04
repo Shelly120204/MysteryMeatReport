@@ -376,8 +376,6 @@ input_files = [
     "seq069.txt"
 ]
 
-Load ALL sequences from all files 
-
 records = []
 for filename in input_files:
     with open(filename, "r") as f:
@@ -395,8 +393,6 @@ print(f"Loaded {len(records)} total sequences:")
 for r in records:
     print(f" - {r.id} (length: {len(r.seq)})")
 
-
-Combine into one FASTA file and run MAFFT
 SeqIO.write(records, "combined.fasta", "fasta")
 
 output_file = "aligned_output.fasta"
@@ -487,29 +483,38 @@ plt.show()
 
 ### Key Parameters Used
 
-* **Genetic Distance (`R: ape::dist.dna`):** `model = "JC69"`, `pairwise.deletion = TRUE` — Calculates Jukes-Cantor distances while keeping sites with localised gaps.
-* **Tree Building (`R: [ape::nj]`):** `[Neighbor-Joining]`, `outgroup = "[seq069]"`, `B = [1000]` — Builds the tree, roots it on the outgroup, and runs bootstrap support. 
-* **Ordination (`R: [ape::pcoa]`):** Input = `JC69 distance matrix`, `k = 2`, `correction = "[none]"` — Projects genetic distances onto a 2D plot.
-* **Random Seed (`R: set.seed`):** `set.seed([42])` — Fixes randomness so bootstrap results are 100% repeatable.
-* **Sequence Formatting (`Biopython`):** `format = "fasta"` — Standardises sequence headers and gap characters (`-`).
-* **Multiple Sequence Alignment (`MAFFT`):** `[--auto]`, `op = 1.53`, `ep = 0.0` — Aligns sequences using default gap opening and extension penalties.
+* **Platform & Package Manager:** macOS (`osx-64`) via Miniforge (`conda-forge` and `bioconda` channels)
+* **Python:** `biopython` (`SeqIO`, `Seq`, `SeqRecord`, `Bio.Align`, `Bio.Phylo.TreeConstruction`), `pathlib` (`Path`), `os`, `subprocess`
+* **External Tools:** `mafft` (via Bioconda)
+* **R:** `BiocManager`, `DECIPHER`, `ape`, `cluster`, `ggplot2`, `stringr`, `remotes`
+* **GitHub Packages (R):** `treesurgeon` (installed via `remotes`)
+* **Input Data:** Plain-text (`.txt`) sequence files
+* **Sequence Alignment (`mafft`):** Run via Python `subprocess` using default parameters (`FFT-NS-2` progressive alignment algorithm)
+* **Phylogenetic Tree Construction (`Bio.Phylo.TreeConstruction`):** 
+ * **Distance Model (`Bio.Phylo.TreeConstruction`):** `blosum62` (protein substitution matrix)
+  * **Pairwise Distance Matrix (`Bio.Phylo.TreeConstruction`):** Calculated on `cleaned_alignment` using the `blosum62` substitution matrix
+* **Random Subsampling (R):** `set.seed(1)` used to randomly sample `n = 4` sequences from the DNA alignment (`dna_bin`)
+* **Ordination & Clustering (R):**
+  * **Distance Metric:** Euclidean distance (`dist()`) computed on PCoA coordinates (`pcoa_coords`)
+  * **Clustering Algorithm:** K-means clustering (`kmeans()`) using `set.seed(123)`, `centers = optimal_k`, and `nstart = 25`
+* **Tree Processing (`DECIPHER`, `ape`, `treesurgeon`):** Run using default parameters
+
+
 ---
 
 ## Reflection
 
-### Why Python + R?
-Combining **Python** and **R** leverages the strengths of both ecosystems:
-* **Python (Data Wrangling & Automation):** Used upstream to programmatically ingest raw `.txt` sequence files, validate sequence records via Biopython, and execute MAFFT via `subprocess`. This eliminates manual formatting errors and keeps preprocessing reproducible.
-* **R (Statistical & Phylogenetic Analysis):** Used downstream because R provides mature, peer-reviewed statistical and evolutionary packages (`ape`, `vegan`, `ggplot2`) tailored for distance matrices, phylogenetic tree manipulation, bootstrap resampling, and Principal Coordinates Analysis (PCoA).
+### We combine Python and R
+Python (`Biopython`, `pathlib`, `subprocess`) provides automated file ingestion, sequence formatting, and carry out external command-line tools like `MAFFT`. 
+R (`ape`, `DECIPHER`, `treesurgeon`, `cluster`, `ggplot2`) provides statistical analysis, clustering and data visualisation
 
-### Selection of Analytical Methods
-* **Multiple Sequence Alignment (MAFFT):** Selected over alternatives like ClustalW due to its superior speed and accuracy when aligning sequences of varying lengths alongside a divergent outgroup. Using `--auto` (or L-INS-i iterative refinement) balances alignment precision with computational efficiency.
-* **Distance Model (`[e.g., K80 / TN93]`):** Chosen over raw uncorrected *p*-distances because nucleotide substitution models account for transition/transversion rate biases and multiple hits at the same site, yielding more realistic evolutionary distances.
-* **Tree / Clustering Method (`[e.g., Neighbor-Joining / UPGMA]`):** `[e.g., Neighbor-Joining was selected because it does not assume a strict molecular clock (ultrametricity), allowing different lineages and the outgroup to evolve at varying rates.]`
-* **Ordination (PCoA):** Selected alongside phylogenetic tree construction because PCoA visualizes continuous genetic variation and clustering patterns across all samples in Euclidean space without forcing relationships into a strictly bifurcating tree structure.
+### Sequence Alignment & Evolutionary Distance (`MAFFT` & `BLOSUM62`)
+* **`MAFFT` (`FFT-NS-2`)** MAFFT provides multiple sequence alignment across protein sequences of varying divergence levels.
+* **`BLOSUM62` substitution matrix** `BLOSUM62` scores amino acid substitutions based on observed evolutionary frequencies and similarities of amino acids. 
 
-
-
+### PCoA & K-Means Clustering (`nstart = 25`, `set.seed(123)`)
+* **PCoA carried out before K-means** K-means clustering assumes continuous Euclidean geometry so cannot be used on raw sequence alignments or non-Euclidean evolutionary distance matrices. Principal Coordinates Analysis (PCoA) converts sequence distances into standard coordinates (pcoa_coords) while keeping the differences between sequences. 
+* **`nstart = 25` and `set.seed(123)`** K-means is sensitive to random initial centroid placement, running `25` random starts (`nstart = 25`) helps to find the best overall grouping. Fixing `set.seed(123)` ensures the exact same clusters every time you run the code.
 
 
 
