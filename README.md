@@ -520,7 +520,8 @@ R (`ape`, `DECIPHER`, `treesurgeon`, `cluster`, `ggplot2`) provides statistical 
 * **`BLOSUM62` substitution matrix** `BLOSUM62` scores amino acid substitutions based on observed evolutionary frequencies and similarities of amino acids. 
 
 ### PCoA & K-Means Clustering (`nstart = 25`, `set.seed(123)`)
-* **PCoA carried out before K-means** K-means clustering requires standard numerical coordinates so cannot be used on raw sequence alignments or raw distance scores. Principal Coordinates Analysis (PCoA) converts sequence distances into standard coordinates (pcoa_coords) while keeping the differences between sequences. 
+* **PCoA carried out before K-means**
+* K-means clustering requires standard numerical coordinates so cannot be used on raw sequence alignments or raw distance scores. Principal Coordinates Analysis (PCoA) converts sequence distances into standard coordinates (pcoa_coords) while keeping the differences between sequences. 
 * **`nstart = 25` and `set.seed(123)`** K-means is sensitive to random initial centroid placement, running `25` random starts (`nstart = 25`) helps to find the best overall grouping. Fixing `set.seed(123)` ensures the exact same clusters every time you run the code.
 
 
