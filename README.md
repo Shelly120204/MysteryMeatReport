@@ -288,7 +288,7 @@ print(representatives[, c("seq_id", "cluster")])
 ```
 
 ### 4. Predict ORFs and translate them into amino acid sequences 
-Once the representative sequences are selected, find them and put them in a named folder (e.g. "Representative_seq") 
+Once the representative sequences are selected, find them and put them in a named folder (e.g. "Representative_seq"). Move it into the working directory. 
 Use Python to identify plausible open reading frames (ORFs) in each representative sequence. Python code can be written and executed in Visual Studio Code.
 
 ```python
@@ -296,12 +296,14 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
     from Bio import SeqIO
     from Bio.Seq import Seq
     from Bio.SeqRecord import SeqRecord
-    
+
+#Create a dictionary containing both the forward strand and reverse strand and stores stop codons.
     record = SeqIO.read(fasta_path, "fasta")  
     dna_seq = record.seq.upper().replace("U", "T")
     strands = {"+": dna_seq, "-": dna_seq.reverse_complement()}
     stop_codons = {"TAA", "TAG", "TGA"}
-    
+
+#Find the plausible ORFs
     plausible_orfs = []
 
     for strand, seq in strands.items():
@@ -327,27 +329,25 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
                             "protein": orf_dna[:-3].translate(table=table_id),
                         })
                     start_pos = None
-    plausible_orfs.sort(key=lambda x: x["aa_len"], reverse=True)
+#Sort ORFs from longest to shortest 
+   plausible_orfs.sort(key=lambda x: x["aa_len"], reverse=True)
 
-    print(f"==========================================")
-    print(f"File: {Path(fasta_path).name} | Sequence: {record.id} ({len(dna_seq)} bp)")
+#Print out the ORFs 
+    print("=" * 42)
+    print(f"File: {fasta_path.name} | ID: {record.id} ({len(dna_seq)} bp)")
+
     if not plausible_orfs:
-        print(f"No plausible ORFs >= {min_aa_len} aa found.\n") 
+        print(f"No ORFs >= {min_aa_len} aa found.\n")
+        return
 
     for idx, orf in enumerate(plausible_orfs, 1):
-        print(
-            f"ORF {idx} | Frame: {orf['frame']} | "
-            f"Coords: {orf['start']}..{orf['end']} | Length: {orf['aa_len']} aa"
-        )
+        print(f"ORF {idx} ({orf['frame']}): {orf['start']}..{orf['end']} ({orf['aa_len']} aa)")
         print(f"Protein: {orf['protein']}\n")
-        if __name__ == "__main__":
-    # loop through every .fasta file inside Representative_seq
-    folder = Path("Representative_seq")
-    for file_path in sorted(folder.glob("*.fasta")):
-        find_orfs_in_fasta(file_path, min_aa_len=50, table_id=1)
+for file_path in sorted(Path("Representative_seq").glob("*.fasta")):
+    find_orfs_in_fasta(file_path)
 ```
         
-Look at the ORFs of each sequence and select the most plausible ORF. Copy and paste the ORF from each sequence into one separate file. Label each ORF with ">" followed by the sequence name as these sequences should be in FASTA format. 
+Look at the ORFs of each sequence and select the longest ORF. Copy and paste the ORF from each sequence into one separate file. Label each ORF with ">" followed by the sequence name as these sequences should be in FASTA format. 
 
 ### 5. Investigate the bacterial taxa
 Go to NCBI: https://blast.ncbi.nlm.nih.gov/Blast.cgi and select BLASTP. Enter each ORF into the search bar. 
