@@ -476,7 +476,7 @@ for clade in tree.get_nonterminals():
   if clade.name != "Ingroup":
     clade.name = None
 
-#Plot the tree cleanly with tall vertical spacing
+#Plot the tree 
 fig, ax = plt.subplots(figsize=(10, 12))
 Phylo.draw(tree, axes=ax, do_show=False)
 
