@@ -297,6 +297,14 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
     from Bio.Seq import Seq
     from Bio.SeqRecord import SeqRecord
 
+from pathlib import Path
+from Bio import SeqIO
+
+#Minimum length of amino acid defined as 50 and using table 1 of NCBI genetic translation table to translate into protein sequences
+def find_orfs_in_fasta(
+    fasta_path: str | Path, min_aa_len: int = 50, table_id: int = 1
+):
+
 #Create a dictionary containing both the forward strand and reverse strand and stores stop codons.
     record = SeqIO.read(fasta_path, "fasta")  
     dna_seq = record.seq.upper().replace("U", "T")
@@ -320,6 +328,7 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
                     orf_dna = seq[start_pos : i + 3]
                     aa_len = (len(orf_dna) // 3) - 1
 
+#Filters sequences shorter than minimum length of amino acids
                     if aa_len >= min_aa_len:
                         plausible_orfs.append({
                             "frame": f"{strand}{frame + 1}",
@@ -332,9 +341,9 @@ Use Python to identify plausible open reading frames (ORFs) in each representati
 #Sort ORFs from longest to shortest 
    plausible_orfs.sort(key=lambda x: x["aa_len"], reverse=True)
 
-#Print out the ORFs 
-    print("=" * 42)
-    print(f"File: {fasta_path.name} | ID: {record.id} ({len(dna_seq)} bp)")
+#Print out the ORFs
+print("=" * 42)
+print(f"File: {fasta_path.name} | ID: {record.id} ({len(dna_seq)} bp)")
 
     if not plausible_orfs:
         print(f"No ORFs >= {min_aa_len} aa found.\n")
@@ -366,7 +375,7 @@ from Bio import SeqIO, AlignIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
-Replace with the exact .txt filenames
+#Import the 5 representative sequences 
 input_files = [
     "seq022.txt",
     "seq037.txt",
@@ -381,7 +390,6 @@ for filename in input_files:
         content = f.read().strip()
         
     if content.startswith(">"):
-        # SeqIO.parse reads 1 OR more sequences per file without throwing ValueError
         records.extend(list(SeqIO.parse(filename, "fasta")))
     else:
         seq_id = os.path.splitext(filename)
@@ -503,7 +511,7 @@ plt.show()
 
 ## Reflection
 
-### We combine Python and R
+### Combination of Python and R
 Python (`Biopython`, `pathlib`, `subprocess`) provides automated file reading, sequence formatting, and carry out external command-line tools like `MAFFT`. 
 R (`ape`, `DECIPHER`, `treesurgeon`, `cluster`, `ggplot2`) provides statistical analysis, clustering and data visualisation
 
